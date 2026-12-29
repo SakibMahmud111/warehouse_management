@@ -32,15 +32,17 @@ public class QualityController {
     public String batches(Model model) {
         model.addAttribute("batches", stock.batches());
         model.addAttribute("products", products.all());
+        model.addAttribute("purchaseOrders", stock.receivedPurchaseOrders());
         return "batches";
     }
 
     @PostMapping("/batches")
     public String receive(@RequestParam Long productId, @RequestParam String batchNumber,
             @RequestParam String binCode, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate expiryDate,
-            @RequestParam int quantity, RedirectAttributes flash) {
+            @RequestParam int quantity, @RequestParam(required = false) Long purchaseOrderId,
+            RedirectAttributes flash) {
         try {
-            stock.receiveBatch(productId, batchNumber, binCode, expiryDate, quantity);
+            stock.receiveBatch(productId, batchNumber, binCode, expiryDate, quantity, purchaseOrderId);
             flash.addFlashAttribute("message", "Batch received; product stock updated.");
         } catch (IllegalArgumentException e) { flash.addFlashAttribute("error", e.getMessage()); }
         return "redirect:/batches";
