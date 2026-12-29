@@ -11,9 +11,29 @@
         <div><label>Priority</label><select name="priority"><option value="1">1 — High</option><option value="2" selected>2 — Normal</option><option value="3">3 — Low</option></select></div></div>
         <button type="submit">Create draft</button>
     </form></section>
-    <section class="tablewrap"><h2>Sales orders</h2><table class="compact"><thead><tr><th>ID</th><th>Customer</th><th>Priority</th><th>Status</th><th>Created</th><th>Details</th></tr></thead><tbody>
-        <tr th:each="o : ${orders}"><td th:text="${o.id}"></td><td th:text="${o.customerName}"></td><td th:text="${o.priority}"></td><td><span class="badge" th:text="${o.status}"></span></td><td th:text="${o.createdAt}"></td><td><a th:href="@{/orders(id=${o.id})}">Manage</a></td></tr>
-    </tbody></table></section>
+    <section class="tablewrap">
+        <h2>Sales orders</h2>
+        <table class="compact">
+            <thead><tr>
+                <th>ID</th><th>Customer</th><th>Priority</th><th>Status</th>
+                <th class="num">Ordered</th><th class="num">Reserved</th><th class="num">Backordered</th>
+                <th>Created</th><th>Details</th>
+            </tr></thead>
+            <tbody>
+            <tr th:each="o : ${orders}">
+                <td th:text="${o.id}"></td>
+                <td th:text="${o.customerName}"></td>
+                <td th:text="${o.priority}"></td>
+                <td><span class="badge" th:text="${o.status}"></span></td>
+                <td class="num" th:text="${o.ordered}"></td>
+                <td class="num" th:text="${o.reserved}"></td>
+                <td class="num"><span th:classappend="${o.backordered > 0} ? 'badge danger' : ''" th:text="${o.backordered}"></span></td>
+                <td th:text="${#temporals.format(o.createdAt, 'dd MMM yyyy, HH:mm')}"></td>
+                <td><a th:href="@{/orders(id=${o.id})}">Manage</a></td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
     <section class="panel" th:if="${selected != null}">
         <h2 th:text="'Order #' + ${selected.id} + ' — ' + ${selected.customerName}"></h2>
         <p>Current status: <span class="badge" th:text="${selected.status}"></span></p>

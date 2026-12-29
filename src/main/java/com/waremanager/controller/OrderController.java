@@ -20,7 +20,7 @@ public class OrderController {
 
     @GetMapping("/orders")
     public String orders(@RequestParam(required = false) Long id, Model model) {
-        model.addAttribute("orders", orders.orders());
+        model.addAttribute("orders", orders.orderSummaries());
         model.addAttribute("products", products.all());
         if (id != null) {
             model.addAttribute("selected", orders.findOrder(id));

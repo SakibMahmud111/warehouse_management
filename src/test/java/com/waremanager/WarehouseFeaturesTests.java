@@ -162,6 +162,32 @@ class WarehouseFeaturesTests {
     }
 
     @Test
+    void orderOverviewSumsLinesAndIncludesEmptyDrafts() throws Exception {
+        SalesOrder draft = orders.newOrder("Empty draft", 2);
+        SalesOrder order = orders.newOrder("Summary customer", 1);
+        orders.addLine(order.getId(), product("First item", 5).getId(), 8, 0);
+        orders.addLine(order.getId(), product("Second item", 6).getId(), 4, 0);
+        scarcity.commit(ScarcityService.Rule.PRIORITY);
+
+        var rows = orders.orderSummaries();
+        var empty = rows.stream().filter(r -> r.id().equals(draft.getId())).findFirst().orElseThrow();
+        assertEquals(0, empty.ordered());
+        assertEquals(0, empty.reserved());
+        assertEquals(0, empty.backordered());
+        var row = rows.stream().filter(r -> r.id().equals(order.getId())).findFirst().orElseThrow();
+        assertEquals(12, row.ordered());
+        assertEquals(9, row.reserved());
+        assertEquals(3, row.backordered());
+
+        String html = mvc.perform(get("/orders")).andExpect(status().isOk())
+            .andReturn().getResponse().getContentAsString();
+        assertTrue(html.contains("Summary customer"));
+        assertTrue(html.contains("class=\"num\">12</td>"));
+        assertTrue(html.contains("class=\"num\">9</td>"));
+        assertTrue(html.contains("class=\"badge danger\">3</span>"));
+    }
+
+    @Test
     void everyNewFeaturePageRenders() throws Exception {
         for (String url : new String[]{"/batches", "/recalls", "/cold-chain", "/orders", "/scarcity", "/consolidation"}) {
             mvc.perform(get(url)).andExpect(status().isOk());

@@ -29,6 +29,9 @@ public class ReservationService {
     }
 
     @Transactional(readOnly = true)
+    public List<OrderSummary> orderSummaries() { return orders.findOrderSummaries(); }
+
+    @Transactional(readOnly = true)
     public List<SalesOrder> orders() { return orders.findAllByOrderByCreatedAtAscIdAsc(); }
     @Transactional(readOnly = true)
     public List<SalesOrderLine> lines(Long orderId) { return lines.findBySalesOrderIdOrderByIdAsc(orderId); }
