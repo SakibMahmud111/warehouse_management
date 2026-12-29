@@ -16,16 +16,19 @@ public class ReservationService {
     private final ReservationRepository reservations;
     private final ShipmentRepository shipments;
     private final StockService stock;
+    private final AllocationSkipRepository skipLog;
+
 
     public ReservationService(SalesOrderRepository orders, SalesOrderLineRepository lines,
             ProductRepository products, ReservationRepository reservations,
-            ShipmentRepository shipments, StockService stock) {
+            ShipmentRepository shipments, StockService stock, AllocationSkipRepository skipLog) {
         this.orders = orders;
         this.lines = lines;
         this.products = products;
         this.reservations = reservations;
         this.shipments = shipments;
         this.stock = stock;
+        this.skipLog = skipLog;
     }
 
     @Transactional(readOnly = true)
@@ -39,6 +42,9 @@ public class ReservationService {
     public List<SalesOrderLine> allLines() { return lines.findAllByOrderByIdAsc(); }
     @Transactional(readOnly = true)
     public List<Reservation> allocations(Long orderId) { return reservations.findByOrderLineSalesOrderIdOrderByIdAsc(orderId); }
+
+    @Transactional(readOnly = true)
+    public List<AllocationSkip> skips(Long orderId) { return skipLog.findByOrderLineSalesOrderIdOrderByIdAsc(orderId); }
 
     @Transactional
     public SalesOrder newOrder(String customer, int priority) {
@@ -102,7 +108,15 @@ public class ReservationService {
         LocalDate acceptable = LocalDate.now().plusDays(line.getMinShelfLifeDays());
         for (Batch batch : stock.lots(productId)) {
             tracked += batch.getQuantity();
-            if (batch.isHeld() || batch.getExpiryDate().isBefore(acceptable)) continue;
+            // if (batch.isHeld() || batch.getExpiryDate().isBefore(acceptable)) continue;
+            if (batch.getQuantity() == 0) continue;
+            String reason = batch.isHeld() ? "Held"
+                    : batch.getExpiryDate().isBefore(LocalDate.now()) ? "Expired"
+                    : batch.getExpiryDate().isBefore(acceptable) ? "Shelf life too short" : null;
+            if (reason != null) {
+                skipLog.save(new AllocationSkip(line, batch, reason));
+                continue;
+            }
             int free = (int) Math.max(0, batch.getQuantity() - stock.reservedIn(batch));
             int take = Math.min(free, remaining);
             if (take > 0) reservations.save(new Reservation(line, batch, take));

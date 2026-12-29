@@ -26,6 +26,7 @@ public class OrderController {
             model.addAttribute("selected", orders.findOrder(id));
             model.addAttribute("lines", orders.lines(id));
             model.addAttribute("allocations", orders.allocations(id));
+            model.addAttribute("skips", orders.skips(id));
         }
         return "orders";
     }

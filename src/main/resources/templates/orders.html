@@ -59,4 +59,11 @@
             <tr th:each="r : ${allocations}"><td th:text="${r.orderLine.product.name}"></td><td th:text="${r.batch == null} ? 'Unbatched inventory' : ${r.batch.batchNumber}"></td><td th:text="${r.quantity}"></td><td th:text="${r.status}"></td></tr>
         </tbody></table>
     </section>
+
+    <section class="tablewrap" th:if="${skips != null and !#lists.isEmpty(skips)}">
+        <h2>Skipped batches (FEFO)</h2>
+        <table class="compact"><tbody><tr th:each="s : ${skips}">
+            <td th:text="${s.batch.batchNumber}"></td><td th:text="${s.batch.expiryDate}"></td><td th:text="${s.reason}"></td>
+        </tr></tbody></table>
+    </section>    
 </main></body></html>
