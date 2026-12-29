@@ -5,17 +5,22 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import com.waremanager.service.PickWaveService;
+
 
 @Controller
 public class OrderController {
     private final ReservationService orders;
     private final ProductService products;
     private final SubstituteService substitutes;
+    private final PickWaveService picking;
 
-    public OrderController(ReservationService orders, ProductService products, SubstituteService substitutes) {
+
+    public OrderController(ReservationService orders, ProductService products, SubstituteService substitutes, PickWaveService picking) {
         this.orders = orders;
         this.products = products;
         this.substitutes = substitutes;
+        this.picking = picking;
     }
 
     @GetMapping("/orders")
@@ -59,7 +64,12 @@ public class OrderController {
         try {
             switch (operation) {
                 case "confirm" -> orders.confirm(id);
-                case "ship" -> orders.ship(id);
+                case "ship" -> {
+                    if (picking.inOpenWave(id)) {
+                        throw new IllegalArgumentException("Finish or cancel the pick wave first");
+                    }
+                    orders.ship(id);
+                }
                 case "cancel" -> orders.cancel(id);
                 default -> throw new IllegalArgumentException("Unknown order action");
             }
