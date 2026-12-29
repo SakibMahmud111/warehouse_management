@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Pick route')}"></head>
+<body>
+<header th:replace="~{fragments :: topbar}"></header>
+<main class="container wide">
+    <h1>Pick route</h1>
+    <div th:replace="~{fragments :: messages}"></div>
+    <form class="panel" th:action="@{/pick-route}" method="get">
+        <label class="checkbox" th:each="o : ${orders}">
+            <input type="checkbox" name="orderId" th:value="${o.id}">
+            <span th:text="'#' + ${o.id} + ' ' + ${o.customerName}"></span></label>
+        <p th:if="${#lists.isEmpty(orders)}">Confirm a sales order first.</p>
+        <button type="submit">Build route</button>
+    </form>
+    <section class="panel" th:if="${route != null}">
+        <p th:text="'Distance: ' + ${route.distance()} + ' steps, saved: ' + ${route.saved()}"></p>
+        <ol><li th:each="s : ${route.stops()}" th:text="${s.code()}"></li></ol>
+        <p class="bad" th:if="${!route.unmapped().isEmpty()}" th:text="'Not on the map: ' + ${route.unmapped()}"></p>
+        <svg viewBox="0 0 360 360" style="max-width:420px;width:100%">
+            <polyline th:attr="points=${points}" fill="none" stroke="#08705f" stroke-width="3"/>
+            <circle cx="30" cy="30" r="9" fill="#9c2020"/>
+            <g th:each="s : ${route.stops()}">
+                <circle th:attr="cx=${30 + s.x() * 60},cy=${30 + s.y() * 60}" r="6"/>
+                <text th:attr="x=${38 + s.x() * 60},y=${24 + s.y() * 60}" font-size="12" th:text="${s.code()}"></text>
+            </g>
+        </svg>
+    </section>
+</main>
+</body>
+</html>

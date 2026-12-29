@@ -28,6 +28,8 @@
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 3h16v18l-4-2-4 2-4-2-4 2z M8 8h8 M8 13h5"/></svg>Sales orders</a>
         <a th:href="@{/consolidation}" th:attr="aria-current=${navSection == 'consolidation'} ? 'page' : null">
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 4h3l3 12h11l3-9H6 M9 20h1 M17 20h1"/></svg>Purchasing</a>
+        <a th:href="@{/pick-route}" th:attr="aria-current=${navSection == 'pick-route'} ? 'page' : null">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm14-10a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM7 17h5a4 4 0 0 0 4-4V9"/></svg>Pick route</a>
         <span>Inventory control</span>
         <a th:href="@{/recalls}" th:attr="aria-current=${navSection == 'recalls'} ? 'page' : null">
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7 M4 4v6h6"/></svg>Recalls</a>

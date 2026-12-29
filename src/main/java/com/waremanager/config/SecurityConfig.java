@@ -33,6 +33,8 @@ public class SecurityConfig {
                 // Everything else needs a signed-in user.
                 // Later sprints can add role rules here, e.g.
                 // .requestMatchers("/purchasing/**").hasAnyRole("PURCHASING_OFFICER", "ADMIN")
+                .requestMatchers("/pick-route", "/pick-waves", "/pick-waves/**")
+                    .hasAnyRole("ADMIN", "WAREHOUSE_MANAGER", "WAREHOUSE_STAFF")
                 .requestMatchers("/slotting", "/slotting/**").hasAnyRole("ADMIN", "WAREHOUSE_MANAGER")
                 .anyRequest().authenticated())
             .formLogin(form -> form
