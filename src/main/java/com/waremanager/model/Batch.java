@@ -23,6 +23,8 @@ public class Batch {
     private boolean held;
     @Column(length = 300)
     private String holdReason;
+    @ManyToOne
+    private PurchaseOrder purchaseOrder;
 
     protected Batch() {}
     public Batch(Product product, String batchNumber, String binCode, LocalDate expiryDate, int quantity) {
@@ -44,4 +46,6 @@ public class Batch {
     public String getHoldReason() { return holdReason; }
     public void setHoldReason(String value) { holdReason = value; }
     public void setBinCode(String value) { binCode = value; }
+    public PurchaseOrder getPurchaseOrder() { return purchaseOrder; }
+    public void setPurchaseOrder(PurchaseOrder value) { purchaseOrder = value; }
 }

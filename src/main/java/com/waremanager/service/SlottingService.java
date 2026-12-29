@@ -5,6 +5,8 @@ import com.waremanager.repository.*;
 import java.util.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.waremanager.model.StockMovement;
+
 
 /** F9: fast-moving stock goes to the bins nearest dispatch. One batch per bin. */
 @Service
@@ -15,13 +17,16 @@ public class SlottingService {
     private final RelocationTaskRepository tasks;
     private final BatchRepository batches;
     private final ShipmentRepository shipments;
+    private final StockService stock;
+
 
     public SlottingService(StorageBinRepository bins, RelocationTaskRepository tasks,
-            BatchRepository batches, ShipmentRepository shipments) {
+            BatchRepository batches, ShipmentRepository shipments, StockService stock) {
         this.bins = bins;
         this.tasks = tasks;
         this.batches = batches;
         this.shipments = shipments;
+        this.stock = stock;
     }
 
     @Transactional
@@ -91,7 +96,10 @@ public class SlottingService {
         RelocationTask t = tasks.findById(taskId)
                 .orElseThrow(() -> new IllegalArgumentException("Task not found"));
         if (t.isDone()) throw new IllegalArgumentException("Task already completed");
+        stock.log(t.getBatch(), StockMovement.Type.MOVE, t.getBatch().getQuantity(),
+                t.getFromBin() + " to " + t.getToBin());
         t.getBatch().setBinCode(t.getToBin());
         t.setDone(true);
     }
+
 }

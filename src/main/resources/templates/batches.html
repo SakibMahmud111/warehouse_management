@@ -17,6 +17,14 @@
                 <div><label>Bin code</label><input name="binCode" required maxlength="80" placeholder="COLD-A1"></div>
                 <div><label>Expiry date</label><input name="expiryDate" type="date" required></div>
                 <div><label>Units received</label><input name="quantity" type="number" min="1" required></div>
+                <div>
+                    <label>Purchase order (same product)</label>
+                    <select name="purchaseOrderId">
+                        <option value="">None</option>
+                        <option th:each="o : ${purchaseOrders}" th:value="${o.id}"
+                                th:text="'PO #' + ${o.id} + ' - ' + ${o.product.name} + ' - ' + ${o.receivedDate}"></option>
+                    </select>
+                </div>
             </div>
             <button type="submit">Receive batch</button>
         </form>

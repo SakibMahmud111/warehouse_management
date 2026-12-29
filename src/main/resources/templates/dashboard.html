@@ -66,6 +66,10 @@
             <strong th:text="${summary.openPurchaseOrders}">0</strong>
             <span class="muted">orders on their way, with predicted arrival dates</span>
         </a>
+        <a class="card" th:href="@{/batch-trace}">
+            <span class="card-label">Traceability</span><strong>Trace</strong>
+            <span class="muted">follow a batch from supplier to customer</span>
+        </a>
     </section>
 </main>
 </body>

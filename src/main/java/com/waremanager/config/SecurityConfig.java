@@ -36,6 +36,7 @@ public class SecurityConfig {
                 .requestMatchers("/pick-route", "/pick-waves", "/pick-waves/**")
                     .hasAnyRole("ADMIN", "WAREHOUSE_MANAGER", "WAREHOUSE_STAFF")
                 .requestMatchers("/slotting", "/slotting/**").hasAnyRole("ADMIN", "WAREHOUSE_MANAGER")
+                .requestMatchers("/batch-trace").hasAnyRole("ADMIN", "WAREHOUSE_MANAGER")
                 .anyRequest().authenticated())
             .formLogin(form -> form
                 .loginPage("/login")                     // GET /login shows our Thymeleaf page (AuthController)

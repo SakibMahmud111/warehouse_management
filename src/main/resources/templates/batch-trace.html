@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Batch trace')}"></head>
+<body>
+<header th:replace="~{fragments :: topbar}"></header>
+<main class="container wide">
+    <h1>Batch traceability</h1>
+    <div th:replace="~{fragments :: messages}"></div>
+    <form class="panel" th:action="@{/batch-trace}" method="get">
+        <label>Batch number</label>
+        <input name="batchNumber" required maxlength="80" th:value="${param.batchNumber}">
+        <button type="submit">Trace</button>
+    </form>
+
+    <th:block th:if="${trace != null}">
+        <section class="panel" th:with="b=${trace.batch()}, po=${trace.batch().purchaseOrder}">
+            <h2 th:text="${b.batchNumber} + ' - ' + ${b.product.name}"></h2>
+            <p th:text="'Bin ' + ${b.binCode} + ', ' + ${b.quantity} + ' units left, expires ' + ${b.expiryDate}"></p>
+            <p th:if="${po != null}"
+               th:text="'Source: PO #' + ${po.id} + ', supplier ' + ${po.supplier != null ? po.supplier.name : 'not set'} + ', received ' + ${po.receivedDate}"></p>
+            <p class="bad" th:if="${po == null}">No purchase order linked.</p>
+            <p class="bad" th:unless="${trace.receiptRecorded()}">This batch predates F13, so its history is incomplete.</p>
+        </section>
+
+        <section class="tablewrap">
+            <h2>Timeline</h2>
+            <table class="compact">
+                <thead><tr><th>Date</th><th>Stage</th><th>Detail</th><th class="num">Units</th></tr></thead>
+                <tbody><tr th:each="e : ${trace.events()}">
+                    <td th:text="${#temporals.format(e.at(), 'yyyy-MM-dd HH:mm')}"></td>
+                    <td th:text="${e.stage()}"></td>
+                    <td th:text="${e.detail()}"></td>
+                    <td class="num" th:text="${e.quantity()}"></td>
+                </tr></tbody>
+            </table>
+        </section>
+
+        <section class="tablewrap">
+            <h2>Customers who received this batch</h2>
+            <table class="compact"><tbody>
+                <tr th:each="s : ${trace.shipments()}">
+                    <td th:text="${s.orderLine.salesOrder.customerName}"></td>
+                    <td th:text="'Order #' + ${s.orderLine.salesOrder.id}"></td>
+                    <td class="num" th:text="${s.quantity}"></td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(trace.shipments())}"><td>Nothing shipped yet.</td></tr>
+            </tbody></table>
+        </section>
+    </th:block>
+</main>
+</body>
+</html>
