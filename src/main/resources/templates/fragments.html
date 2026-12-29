@@ -10,19 +10,61 @@
 </head>
 
 <body>
-<header class="topbar" th:fragment="topbar">
-    <a class="brand" th:href="@{/dashboard}">▣ WareManager</a>
-    <nav>
-        <a th:href="@{/dashboard}">Dashboard</a>
-        <a th:href="@{/products}">Products</a>
-        <a th:href="@{/forecast}">Forecast</a>
-        <a th:href="@{/safety-stock}">Safety stock</a>
-        <a th:href="@{/reorder-points}">Reorder</a>
-        <a th:href="@{/eoq}">Order qty</a>
-        <a th:href="@{/lead-times}">Lead times</a>
-        <a th:href="@{/stockout-risk}">Risk</a>
-        <a th:href="@{/anomalies}">Anomalies</a>
-        <a th:href="@{/settings}">Settings</a>
+<header class="rail" th:fragment="topbar">
+    <div class="rail-head">
+        <a class="brand" th:href="@{/dashboard}"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#56e2bf" d="M2 9 16 2 30 9 16 16Z M2 13l12 6v11L2 24Z"/><path fill="#fff" d="M18 19l12-6v11l-12 6Z"/></svg>WareManager</a>
+        <label for="menu-toggle">Menu</label>
+    </div>
+    <input id="menu-toggle" type="checkbox" aria-controls="navigation">
+    <nav id="navigation" aria-label="Main navigation">
+        <span>Workspace</span>
+        <a th:href="@{/dashboard}" th:attr="aria-current=${navSection == 'dashboard'} ? 'page' : null">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg>Dashboard</a>
+        <a th:href="@{/products}" th:attr="aria-current=${navSection == 'products'} ? 'page' : null">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7l9-5 9 5v10l-9 5-9-5z M3 7l9 5 9-5 M12 12v10 M8 4.5l9 5"/></svg>Products</a>
+        <a th:href="@{/batches}" th:attr="aria-current=${navSection == 'batches'} ? 'page' : null">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12l10 5 10-5 M2 17l10 5 10-5 M2 7l10-5 10 5-10 5z"/></svg>Batches</a>
+        <a th:href="@{/orders}" th:attr="aria-current=${navSection == 'orders'} ? 'page' : null">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 3h16v18l-4-2-4 2-4-2-4 2z M8 8h8 M8 13h5"/></svg>Sales orders</a>
+        <a th:href="@{/consolidation}" th:attr="aria-current=${navSection == 'consolidation'} ? 'page' : null">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 4h3l3 12h11l3-9H6 M9 20h1 M17 20h1"/></svg>Purchasing</a>
+        <a th:href="@{/pick-route}" th:attr="aria-current=${navSection == 'pick-route'} ? 'page' : null">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm14-10a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM7 17h5a4 4 0 0 0 4-4V9"/></svg>Pick route</a>
+        <a th:href="@{/pick-waves}" th:attr="aria-current=${navSection == 'pick-waves'} ? 'page' : null">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h16M4 12h12M4 18h8M17 15l3 3-3 3"/></svg>Pick waves</a>
+        <span>Inventory control</span>
+        <a th:href="@{/recalls}" th:attr="aria-current=${navSection == 'recalls'} ? 'page' : null">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7 M4 4v6h6"/></svg>Recalls</a>
+        <a th:href="@{/cold-chain}" th:attr="aria-current=${navSection == 'cold-chain'} ? 'page' : null">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 13V5a3 3 0 0 1 6 0v8a5 5 0 1 1-6 0 M12 9v8"/></svg>Cold chain</a>
+        <a th:href="@{/scarcity}" th:attr="aria-current=${navSection == 'scarcity'} ? 'page' : null">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v6 M4 19v-6h16v6 M12 9v10"/></svg>Scarcity</a>
+        <a th:href="@{/stockout-risk}" th:attr="aria-current=${navSection == 'stockout-risk'} ? 'page' : null">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3L2 21h20z M12 10v4 M12 17v1"/></svg>Stockout risk</a>
+        <a th:href="@{/slotting}" th:attr="aria-current=${navSection == 'slotting'} ? 'page' : null">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h8v7H3z M13 4h8v4h-8z M13 10h8v10h-8z M3 13h8v7H3z"/></svg>Slotting</a>
+        <span>Planning</span>
+        <a th:href="@{/forecast}" th:attr="aria-current=${navSection == 'forecast'} ? 'page' : null">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 20V4 M3 20h18 M6 15l5-6 4 3 6-8"/></svg>Forecast</a>
+        <a th:href="@{/safety-stock}" th:attr="aria-current=${navSection == 'safety-stock'} ? 'page' : null">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2l9 4q0 12-9 16Q3 18 3 6z M8 12l3 3 5-6"/></svg>Safety stock</a>
+        <a th:href="@{/reorder-points}" th:attr="aria-current=${navSection == 'reorder-points'} ? 'page' : null">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h17l-4-4 M21 17H4l4 4"/></svg>Reorder points</a>
+        <a th:href="@{/eoq}" th:attr="aria-current=${navSection == 'eoq'} ? 'page' : null">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 3h16v18H4z M8 8h8 M8 13h1 M14 13h1 M8 17h1 M14 17h1"/></svg>Order quantity</a>
+        <a th:href="@{/lead-times}" th:attr="aria-current=${navSection == 'lead-times'} ? 'page' : null">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 1-.01 0 M12 7v5l4 2"/></svg>Lead times</a>
+        <a th:href="@{/anomalies}" th:attr="aria-current=${navSection == 'anomalies'} ? 'page' : null">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12h5l3-9 4 18 3-9h5"/></svg>Anomalies</a>
+        <a th:href="@{/supplier-scores}" th:attr="aria-current=${navSection == 'supplier-scores'} ? 'page' : null">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.2 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/></svg>Supplier scores</a>
+        <a th:href="@{/stock-health}" th:attr="aria-current=${navSection == 'stock-health'} ? 'page' : null">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 19V9m8 10V5m8 14v-7"/></svg>Stock health</a>
+
+        <a th:href="@{/settings}" th:attr="aria-current=${navSection == 'settings'} ? 'page' : null">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h5m4 0h9 M3 17h10m4 0h4 M8 5h4v4H8z M13 15h4v4h-4z"/></svg>Settings</a>
+        
+
         <form th:action="@{/logout}" method="post"><button class="ghost" type="submit">Log out</button></form>
     </nav>
 </header>

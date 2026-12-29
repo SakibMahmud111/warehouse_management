@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Multi-order picking')}"></head>
+<body>
+<header th:replace="~{fragments :: topbar}"></header>
+<main class="container wide">
+    <h1>Multi-order picking</h1>
+    <div th:replace="~{fragments :: messages}"></div>
+    <form class="panel" th:action="@{/pick-waves}" method="post">
+        <h2>New wave</h2>
+        <label class="checkbox" th:each="o : ${orders}">
+            <input type="checkbox" name="orderId" th:value="${o.id}">
+            <span th:text="'#' + ${o.id} + ' ' + ${o.customerName}"></span></label>
+        <p th:if="${#lists.isEmpty(orders)}">No confirmed orders waiting.</p>
+        <button type="submit">Create wave</button>
+    </form>
+    <p th:each="w : ${waves}"><a th:href="@{/pick-waves(id=${w.id})}" th:text="'Open wave #' + ${w.id}"></a></p>
+    <section class="tablewrap" th:if="${tasks != null}">
+        <h2 th:text="'Wave #' + ${waveId}"></h2>
+        <a th:href="@{/pick-route(orderId=${orderIds})}">Show pick route</a>
+        <table class="compact"><thead><tr><th>Tote</th><th>Order</th><th>Product</th><th>Bin</th><th class="num">Units</th><th>Pick</th></tr></thead>
+        <tbody><tr th:each="t : ${tasks}">
+            <td th:text="${t.tote}"></td>
+            <td th:text="${t.reservation.orderLine.salesOrder.id}"></td>
+            <td th:text="${t.reservation.orderLine.product.name}"></td>
+            <td th:text="${t.reservation.batch != null ? t.reservation.batch.binCode : 'unbatched'}"></td>
+            <td class="num" th:text="${t.reservation.quantity}"></td>
+            <td><span th:if="${t.picked}" class="badge ok">Picked</span>
+                <form th:unless="${t.picked}" th:action="@{/pick-waves/tasks/{id}(id=${t.id})}" method="post">
+                    <input type="hidden" name="waveId" th:value="${waveId}">
+                    <button type="submit">Confirm</button></form></td>
+        </tr></tbody></table>
+        <form th:action="@{/pick-waves/{id}/complete(id=${waveId})}" method="post"><button type="submit">Complete and ship</button></form>
+        <form th:action="@{/pick-waves/{id}/cancel(id=${waveId})}" method="post"><button type="submit">Cancel wave</button></form>
+    </section>
+</main>
+</body>
+</html>

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Warehouse slotting')}"></head>
+<body>
+<header th:replace="~{fragments :: topbar}"></header>
+<main class="container wide">
+    <h1>Warehouse slotting</h1>
+    <div th:replace="~{fragments :: messages}"></div>
+    <section class="tablewrap">
+        <h2>Suggested moves</h2>
+        <table class="compact"><thead><tr><th>Batch</th><th>Product</th><th>ABC</th><th>From</th><th>To</th><th></th></tr></thead>
+        <tbody>
+        <tr th:each="m : ${moves}">
+            <td th:text="${m.batchNumber()}"></td><td th:text="${m.product()}"></td><td th:text="${m.abc()}"></td>
+            <td th:text="${m.from()}"></td><td th:text="${m.to()}"></td>
+            <td><form th:action="@{/slotting/approve}" method="post">
+                <input type="hidden" name="batchId" th:value="${m.batchId()}">
+                <input type="hidden" name="toBin" th:value="${m.to()}">
+                <button type="submit">Approve</button></form></td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(moves)}"><td colspan="6">No moves suggested.</td></tr>
+        </tbody></table>
+    </section>
+    <section class="tablewrap">
+        <h2>Open relocation tasks</h2>
+        <table class="compact"><tbody>
+        <tr th:each="t : ${tasks}">
+            <td th:text="${t.batch.batchNumber}"></td><td th:text="${t.fromBin} + ' → ' + ${t.toBin}"></td>
+            <td><form th:action="@{/slotting/tasks/{id}/complete(id=${t.id})}" method="post">
+                <button type="submit">Mark moved</button></form></td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(tasks)}"><td>No open tasks.</td></tr>
+        </tbody></table>
+    </section>
+</main>
+</body>
+</html>
