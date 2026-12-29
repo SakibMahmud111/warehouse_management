@@ -27,6 +27,12 @@ public class ProductService {
     }
 
     @Transactional(readOnly = true)
+    public List<Product> search(String query) {
+        if (query.isBlank()) return all();
+        return repository.findBySkuContainingIgnoreCaseOrNameContainingIgnoreCaseOrderByNameAsc(query, query);
+    }
+
+    @Transactional(readOnly = true)
     public long count() {
         return repository.count();
     }

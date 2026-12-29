@@ -26,8 +26,9 @@ public class ProductController {
     }
 
     @GetMapping
-    public String list(Model model) {
-        model.addAttribute("products", service.all());
+    public String list(@RequestParam(name = "q", defaultValue = "") String query, Model model) {
+        model.addAttribute("q", query.strip());
+        model.addAttribute("products", service.search(query.strip()));
         return "products";
     }
 

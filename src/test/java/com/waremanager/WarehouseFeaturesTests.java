@@ -188,6 +188,22 @@ class WarehouseFeaturesTests {
     }
 
     @Test
+    void searchFindsProductsByNameOrSkuAndPreservesNavigation() throws Exception {
+        Product match = product("Alpine sample", 5);
+        product("Unrelated sample", 4);
+        for (String q : new String[]{"  ALPINE  ", match.getSku().toLowerCase(java.util.Locale.ROOT)}) {
+            String html = mvc.perform(get("/products").param("q", q)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+            assertTrue(html.contains("Alpine sample"));
+            assertFalse(html.contains("Unrelated sample"));
+            for (String path : new String[]{"/forecast", "/batches", "/recalls", "/cold-chain",
+                                            "/orders", "/scarcity", "/consolidation"}) {
+                assertTrue(html.contains("href=\"" + path + "\""), path);
+            }
+        }
+    }
+
+    @Test
     void everyNewFeaturePageRenders() throws Exception {
         for (String url : new String[]{"/batches", "/recalls", "/cold-chain", "/orders", "/scarcity", "/consolidation"}) {
             mvc.perform(get(url)).andExpect(status().isOk());

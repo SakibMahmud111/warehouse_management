@@ -10,6 +10,12 @@
     </div>
     <div th:replace="~{fragments :: messages}"></div>
     <div class="tablewrap">
+        <form class="catalog" th:action="@{/products}" method="get">
+            <input aria-label="Find a product by name or SKU" type="search" name="q" placeholder="Search by product name or SKU" th:value="${q}">
+            <button type="submit">Search</button>
+            <a th:if="${!#strings.isEmpty(q)}" th:href="@{/products}">Clear</a>
+            <output th:text="${#lists.size(products)} + ' results'">Products</output>
+        </form>
         <table class="compact">
             <thead>
             <tr>
@@ -33,7 +39,7 @@
                     title="Manual value; replaced by the prediction once 3 deliveries are recorded">7 days</td>
                 <td><a th:href="@{/products/{id}/edit(id=${item.id})}">Edit</a></td>
             </tr>
-            <tr th:if="${#lists.isEmpty(products)}"><td colspan="11">No products yet. Add your first item.</td></tr>
+            <tr th:if="${#lists.isEmpty(products)}"><td colspan="11" th:text="${#strings.isEmpty(q)} ? 'No products yet. Add your first item.' : 'No matching products. Try another name or SKU.'"></td></tr>
             </tbody>
         </table>
     </div>
