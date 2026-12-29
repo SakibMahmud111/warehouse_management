@@ -57,7 +57,7 @@ public class SubstituteService {
             .filter(x -> x.product().getId().equals(candidateId)).findFirst()
             .orElseThrow(() -> new IllegalArgumentException("Alternative is unavailable or violates required attributes"))
             .product();
-        line.setProduct(selected);
+        line.substitute(selected);
     }
 
     private Map<String, String> parse(String text) {

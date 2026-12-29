@@ -11,6 +11,7 @@ import java.util.*;
 @Service
 public class ConsolidationService {
     public record SupplierGroup(Supplier supplier, List<ReorderSuggestion> suggestions, double estimatedValue) {}
+    private final SalesOrderLineRepository demand;
     private final SupplierRepository suppliers;
     private final ReorderSuggestionRepository suggestions;
     private final ConsolidatedOrderRepository orders;
@@ -19,12 +20,26 @@ public class ConsolidationService {
 
     public ConsolidationService(SupplierRepository suppliers, ReorderSuggestionRepository suggestions,
             ConsolidatedOrderRepository orders, ConsolidatedOrderLineRepository lines,
-            ReorderPointService reorderPoints) {
+            ReorderPointService reorderPoints, SalesOrderLineRepository demand) {
+        this.demand = demand;
         this.suppliers = suppliers;
         this.suggestions = suggestions;
         this.orders = orders;
         this.lines = lines;
         this.reorderPoints = reorderPoints;
+    }
+
+    @Transactional(readOnly = true)
+    public List<SalesOrderLine> backorders() {
+        return demand.findByBackorderedQuantityGreaterThanOrderByIdAsc(0).stream()
+                .filter(l -> l.getSalesOrder().getStatus() == SalesOrder.Status.PARTIAL).toList();
+    }
+
+    public record Totals(double total, double minimum, double gap) {}
+    public Totals totals(ConsolidatedOrder order, List<ConsolidatedOrderLine> items) {
+        double sum = items.stream().mapToDouble(ConsolidatedOrderLine::getLineValue).sum();
+        double minimum = order.getSupplier().getMinOrderValue();
+        return new Totals(sum, minimum, minimum - sum > 0.00001 ? minimum - sum : 0);
     }
 
     @Transactional(readOnly = true)
@@ -95,9 +110,10 @@ public class ConsolidationService {
             throw new IllegalArgumentException("Order is already confirmed");
         List<ConsolidatedOrderLine> items = lines(orderId);
         if (items.isEmpty()) throw new IllegalArgumentException("Order has no lines");
-        double value = items.stream().mapToDouble(ConsolidatedOrderLine::getLineValue).sum();
-        if (value + 0.00001 < order.getSupplier().getMinOrderValue())
-            throw new IllegalArgumentException("Order value is below this supplier's required minimum");
+        Totals amounts = totals(order, items);
+        if (amounts.gap() > 0)
+            throw new IllegalArgumentException(String.format(Locale.ROOT,
+                    "Add ৳%,.2f to meet the supplier minimum. Update a quantity and try again.", amounts.gap()));
         for (ConsolidatedOrderLine line : items) {
             if (line.getSuggestion().getStatus() != SuggestionStatus.OPEN)
                 throw new IllegalArgumentException("A source suggestion is no longer open; recreate the draft");

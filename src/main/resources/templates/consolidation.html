@@ -1,11 +1,22 @@
 <!doctype html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments :: head('F19 Supplier consolidation')}"></head>
+<head th:replace="~{fragments :: head('Supplier consolidation')}"></head>
 <body><header th:replace="~{fragments :: topbar}"></header>
 <main class="container wide">
-    <p class="eyebrow">F19 · PURCHASING</p><h1>Supplier order consolidation</h1>
-    <p class="muted">Combine F3 reorder suggestions and F4 quantity recommendations by supplier. Adjust quantities, enforce supplier minimum order value, then confirm the grouped purchase order.</p>
+    <p class="eyebrow">PURCHASING</p><h1>Supplier order consolidation</h1>
+    <p class="muted">Group reorder suggestions by supplier. Adjust each quantity, check the minimum and confirm the purchase.</p>
     <div th:replace="~{fragments :: messages}"></div>
+    <section class="tablewrap" th:unless="${#lists.isEmpty(backorders)}">
+        <h2>Customer backorders</h2>
+        <p class="help" style="padding:0 20px">Review shortages before purchasing. These quantities are not automatically added to supplier drafts.</p>
+        <table class="compact"><thead><tr><th>Order</th><th>Customer</th><th>Product</th><th>Backordered</th><th>Supplier</th></tr></thead>
+        <tbody><tr th:each="line : ${backorders}">
+            <td><a th:href="@{/orders(id=${line.salesOrder.id})}" th:text="|#${line.salesOrder.id}|"></a></td>
+            <td th:text="${line.salesOrder.customerName}"></td><td th:text="${line.product.name}"></td>
+            <td><span class="badge danger" th:text="${line.backorderedQuantity}"></span></td>
+            <td th:text="${line.product.supplier == null ? 'Unassigned' : line.product.supplier.name}"></td>
+        </tr></tbody></table>
+    </section>
     <section class="tablewrap"><h2>Preferred suppliers and minimums</h2><table class="compact"><thead><tr><th>Supplier</th><th>Minimum order value (৳)</th><th>Change minimum</th></tr></thead><tbody>
         <tr th:each="s : ${suppliers}"><td th:text="${s.name}"></td><td th:text="${#numbers.formatDecimal(s.minOrderValue,1,2)}"></td>
             <td><form class="inline-form" th:action="@{/consolidation/suppliers/{id}(id=${s.id})}" method="post">
@@ -15,24 +26,29 @@
         <table class="compact"><thead><tr><th>Supplier</th><th>Products</th><th>Estimated order value (৳)</th><th>Next action</th></tr></thead><tbody>
         <tr th:each="g : ${groups}"><td th:text="${g.supplier.name}"></td><td th:text="${#lists.size(g.suggestions)}"></td>
             <td th:text="${#numbers.formatDecimal(g.estimatedValue,1,2)}"></td><td><form th:action="@{/consolidation/drafts}" method="post"><input type="hidden" name="supplierId" th:value="${g.supplier.id}"><button class="small-button" type="submit">Create combined draft</button></form></td></tr>
-        <tr th:if="${#lists.isEmpty(groups)}"><td colspan="4">No ungrouped F3 suggestions available. Visit <a th:href="@{/reorder-points}">F3</a> to review reorder suggestions.</td></tr>
+        <tr th:if="${#lists.isEmpty(groups)}"><td colspan="4">No new suggestions. Visit <a th:href="@{/reorder-points}">Reorder points</a> to review reorder suggestions.</td></tr>
         </tbody></table>
     </section>
     <section class="tablewrap"><h2>Consolidated purchase orders</h2><table class="compact"><thead><tr><th>ID</th><th>Supplier</th><th>Status</th><th>Created</th><th>Details</th></tr></thead><tbody>
-        <tr th:each="o : ${orders}"><td th:text="${o.id}"></td><td th:text="${o.supplier.name}"></td><td th:text="${o.status}"></td><td th:text="${o.createdAt}"></td><td><a th:href="@{/consolidation(id=${o.id})}">View / edit</a></td></tr>
+        <tr th:each="o : ${orders}"><td th:text="${o.id}"></td><td th:text="${o.supplier.name}"></td><td><span class="badge" th:classappend="${o.status.name() == 'CONFIRMED'} ? 'ok' : ''" th:text="${o.status}"></span></td><td th:text="${#temporals.format(o.createdAt, 'dd MMM yyyy, HH:mm')}"></td><td><a th:href="@{/consolidation(id=${o.id})}">View / edit</a></td></tr>
         </tbody></table></section>
     <section class="panel" th:if="${chosenOrder != null}">
         <h2 th:text="'Order #' + ${chosenOrder.id} + ' — ' + ${chosenOrder.supplier.name}"></h2>
-        <p th:text="'Status: ' + ${chosenOrder.status} + ' · Supplier minimum: ৳' + ${chosenOrder.supplier.minOrderValue}"></p>
+        <span class="badge" th:text="${chosenOrder.status}"></span>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:16px 0"><div style="background:#edf6f4;padding:14px;border-radius:9px"><span class="small">Grand total</span><strong style="display:block;font-size:1.25rem;color:#105d54" th:text="|৳${#numbers.formatDecimal(amounts.total(),1,'COMMA',2,'POINT')}|"></strong></div><div style="background:#edf6f4;padding:14px;border-radius:9px"><span class="small">Current supplier minimum</span><strong style="display:block;font-size:1.25rem;color:#105d54" th:text="|৳${#numbers.formatDecimal(amounts.minimum(),1,'COMMA',2,'POINT')}|"></strong></div></div>
+        <div th:if="${chosenOrder.status.name() == 'DRAFT'}">
+            <p class="badge danger" th:if="${amounts.gap() > 0}" th:text="|Short by ৳${#numbers.formatDecimal(amounts.gap(),1,'COMMA',2,'POINT')}|"></p>
+            <p class="badge ok" th:if="${amounts.gap() == 0}">Supplier minimum met</p>
+        </div>
         <table class="compact"><thead><tr><th>Source suggestion</th><th>Product</th><th>Quantity / minimum</th><th>Unit cost (৳)</th><th>Line total (৳)</th><th>Edit</th></tr></thead><tbody>
             <tr th:each="l : ${chosenLines}"><td th:text="${l.suggestion.id}"></td><td th:text="${l.product.name}"></td><td th:text="${l.quantity} + ' / ' + ${l.product.minOrderQty}"></td>
                 <td th:text="${l.product.unitCost}"></td><td th:text="${#numbers.formatDecimal(l.lineValue,1,2)}"></td>
                 <td><form th:if="${chosenOrder.status.name() == 'DRAFT'}" class="inline-form" th:action="@{/consolidation/lines/{id}(id=${l.id})}" method="post">
                     <input type="hidden" name="orderId" th:value="${chosenOrder.id}"><input name="quantity" type="number" th:min="${l.product.minOrderQty}" th:value="${l.quantity}" required><button type="submit" class="small-button">Update</button></form></td></tr>
         </tbody></table>
-        <form th:if="${chosenOrder.status.name() == 'DRAFT'}" th:action="@{/consolidation/{id}/confirm(id=${chosenOrder.id})}" method="post">
-            <button type="submit">Confirm supplier purchase order</button>
-            <p class="help">This creates the team's existing per-product F3/F6 purchase orders, so deliveries continue through the original receiving workflow.</p>
+        <form onsubmit="return window.confirm('Confirm this purchase and place the supplier orders?')" th:if="${chosenOrder.status.name() == 'DRAFT'}" th:action="@{/consolidation/{id}/confirm(id=${chosenOrder.id})}" method="post">
+            <button type="submit" th:disabled="${amounts.gap() > 0}">Confirm supplier purchase order</button>
+            <p class="help">Confirmation places an order for each product. Record deliveries separately when stock arrives.</p>
         </form>
     </section>
 </main></body></html>

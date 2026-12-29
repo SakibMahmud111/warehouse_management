@@ -120,8 +120,11 @@ public class QualityService {
         RecallCase record = recall(recallId);
         Batch b = record.getBatch();
         StringBuilder csv = new StringBuilder("Type,Batch,Product,Bin,Quantity,Customer,Order,Status\n");
-        csv.append(row("Remaining", b.getBatchNumber(), b.getProduct().getSku(), b.getBinCode(),
-            String.valueOf(b.getQuantity()), "", "", b.isHeld() ? "HELD" : "AVAILABLE"));
+        var balance = stock.lotBalances(List.of(b)).get(b.getId());
+        csv.append(row("Available", b.getBatchNumber(), b.getProduct().getSku(), b.getBinCode(),
+            String.valueOf(balance.remaining()), "", "", balance.status()));
+        csv.append(row("On hand", b.getBatchNumber(), b.getProduct().getSku(), b.getBinCode(),
+            String.valueOf(b.getQuantity()), "", "", balance.status()));
         for (Reservation r : impactReservations(b.getId())) {
             csv.append(row("Reservation", b.getBatchNumber(), b.getProduct().getSku(), b.getBinCode(),
                 String.valueOf(r.getQuantity()), r.getOrderLine().getSalesOrder().getCustomerName(),

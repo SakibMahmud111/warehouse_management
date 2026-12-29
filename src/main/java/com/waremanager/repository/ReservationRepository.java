@@ -5,6 +5,9 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import java.util.List;
 public interface ReservationRepository extends JpaRepository<Reservation, Long> {
+    @Query("select r.batch.id, sum(r.quantity) from Reservation r where r.batch is not null and r.status=:status group by r.batch.id")
+    List<Object[]> totalsByBatch(@Param("status") Reservation.Status status);
+
     List<Reservation> findByOrderLineSalesOrderIdOrderByIdAsc(Long orderId);
     List<Reservation> findByBatchIdOrderByIdAsc(Long batchId);
     List<Reservation> findByOrderLineIdAndStatus(Long lineId, Reservation.Status status);

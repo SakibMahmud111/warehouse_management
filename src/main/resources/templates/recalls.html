@@ -1,13 +1,13 @@
 <!doctype html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments :: head('F14 Recall impact')}"></head>
+<head th:replace="~{fragments :: head('Recall impact')}"></head>
 <body><header th:replace="~{fragments :: topbar}"></header>
 <main class="container wide">
-    <p class="eyebrow">F14 · QUALITY CONTROL</p><h1>Recall impact analysis</h1>
+    <p class="eyebrow">QUALITY CONTROL</p><h1>Recall impact analysis</h1>
     <p class="muted">Open a recall to hold remaining lot stock, block active reservations, and trace shipments already dispatched.</p>
     <div th:replace="~{fragments :: messages}"></div>
     <section class="panel"><h2>Open recall case</h2>
-        <form th:action="@{/recalls}" method="post">
+        <form onsubmit="return window.confirm('Open this recall and block affected reservations?')" th:action="@{/recalls}" method="post">
             <label>Batch</label><select name="batchId" required><option th:each="b : ${batches}" th:value="${b.id}" th:text="${b.batchNumber} + ' — ' + ${b.product.name} + ' — ' + ${b.binCode}"></option></select>
             <label>Reason for recall</label><input name="reason" maxlength="500" required placeholder="Damaged packaging, contamination, etc.">
             <button type="submit">Open recall and hold stock</button>
@@ -20,19 +20,20 @@
     </section>
     <section th:if="${chosen != null}" class="panel">
         <h2 th:text="'Impact report: ' + ${chosen.batch.batchNumber}"></h2>
-        <p th:text="'Remaining stock: ' + ${chosen.batch.quantity} + ' units in bin ' + ${chosen.batch.binCode}"></p>
-        <p th:text="'Product: ' + ${chosen.batch.product.name} + ' · Quality hold: ' + ${chosen.batch.held}"></p>
+        <p th:text="|${chosen.batch.product.name} · Bin ${chosen.batch.binCode} · ${balance.status()}|"></p>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:16px 0"><div style="background:#edf6f4;padding:14px;border-radius:9px"><span class="small">On hand</span><strong style="display:block;font-size:1.25rem;color:#105d54" th:text="${chosen.batch.quantity}"></strong></div><div style="background:#edf6f4;padding:14px;border-radius:9px"><span class="small">Held</span><strong style="display:block;font-size:1.25rem;color:#105d54" th:text="${chosen.batch.held ? chosen.batch.quantity : 0}"></strong></div><div style="background:#edf6f4;padding:14px;border-radius:9px"><span class="small">Available for sale</span><strong style="display:block;font-size:1.25rem;color:#105d54" th:text="${balance.remaining()}"></strong></div><div style="background:#edf6f4;padding:14px;border-radius:9px"><span class="small">Blocked reservations</span><strong style="display:block;font-size:1.25rem;color:#105d54" th:text="${blockedUnits}"></strong></div></div>
+        <p class="help">Blocked reservations show affected orders. The stock on hold already includes those units.</p>
         <div class="inline-form"><a class="primary-link" th:href="@{/recalls/{id}/report.csv(id=${chosen.id})}">Export impact CSV</a>
-            <form th:if="${chosen.active}" th:action="@{/recalls/{id}/close(id=${chosen.id})}" method="post"><button class="small-button secondary" type="submit">Close recall (quality approved)</button></form>
+            <form onsubmit="return window.confirm('Close this recall after quality approval?')" th:if="${chosen.active}" th:action="@{/recalls/{id}/close(id=${chosen.id})}" method="post"><button class="small-button secondary" type="submit">Close recall (quality approved)</button></form>
         </div>
         <h3>Orders and reservations affected</h3>
         <table class="compact"><thead><tr><th>Customer</th><th>Order</th><th>Units</th><th>Status</th></tr></thead><tbody>
-            <tr th:each="r : ${reservations}"><td th:text="${r.orderLine.salesOrder.customerName}"></td><td th:text="${r.orderLine.salesOrder.id}"></td><td th:text="${r.quantity}"></td><td th:text="${r.status}"></td></tr>
+            <tr th:each="r : ${reservations}"><td th:text="${r.orderLine.salesOrder.customerName}"></td><td th:text="${r.orderLine.salesOrder.id}"></td><td th:text="${r.quantity}"></td><td><span class="badge" th:classappend="${r.status.name() == 'BLOCKED'} ? 'danger' : ''" th:text="${r.status}"></span></td></tr>
             <tr th:if="${#lists.isEmpty(reservations)}"><td colspan="4">No reservations on this batch.</td></tr>
         </tbody></table>
         <h3>Previously shipped orders</h3>
         <table class="compact"><thead><tr><th>Customer</th><th>Order</th><th>Units</th><th>Shipped at</th></tr></thead><tbody>
-            <tr th:each="s : ${shipments}"><td th:text="${s.orderLine.salesOrder.customerName}"></td><td th:text="${s.orderLine.salesOrder.id}"></td><td th:text="${s.quantity}"></td><td th:text="${s.shippedAt}"></td></tr>
+            <tr th:each="s : ${shipments}"><td th:text="${s.orderLine.salesOrder.customerName}"></td><td th:text="${s.orderLine.salesOrder.id}"></td><td th:text="${s.quantity}"></td><td th:text="${#temporals.format(s.shippedAt, 'dd MMM yyyy, HH:mm')}"></td></tr>
             <tr th:if="${#lists.isEmpty(shipments)}"><td colspan="4">No shipped units from this batch.</td></tr>
         </tbody></table>
     </section>

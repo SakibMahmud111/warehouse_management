@@ -14,13 +14,17 @@ public class ConsolidationController {
 
     @GetMapping
     public String page(@RequestParam(required = false) Long id, Model model) {
+        model.addAttribute("backorders", purchasing.backorders());
         model.addAttribute("groups", purchasing.preview());
         model.addAttribute("suppliers", purchasing.suppliers());
         model.addAttribute("orders", purchasing.draftsAndOrders());
         if (id != null) {
             model.addAttribute("chosenId", id);
-            model.addAttribute("chosenOrder", purchasing.order(id));
-            model.addAttribute("chosenLines", purchasing.lines(id));
+            var order = purchasing.order(id);
+            var items = purchasing.lines(id);
+            model.addAttribute("chosenOrder", order);
+            model.addAttribute("chosenLines", items);
+            model.addAttribute("amounts", purchasing.totals(order, items));
         }
         return "consolidation";
     }
@@ -60,7 +64,7 @@ public class ConsolidationController {
     public String confirm(@PathVariable Long id, RedirectAttributes flash) {
         try {
             purchasing.confirm(id);
-            flash.addFlashAttribute("message", "Consolidated order confirmed; purchase orders placed through F3/F6.");
+            flash.addFlashAttribute("message", "Purchase confirmed. Record each delivery in Lead times when it arrives.");
         } catch (IllegalArgumentException e) { flash.addFlashAttribute("error", e.getMessage()); }
         return "redirect:/consolidation?id=" + id;
     }

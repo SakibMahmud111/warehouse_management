@@ -49,6 +49,32 @@ class WarehouseFeaturesTests {
     }
 
     @Test
+    void remainingStockTracksReservationsAndRecall() throws Exception {
+        Product p = product("Stock check", 0);
+        Batch early = stock.receiveBatch(p.getId(), "A-" + UUID.randomUUID(), "A2", LocalDate.now().plusDays(90), 30);
+        stock.receiveBatch(p.getId(), "B-" + UUID.randomUUID(), "A1", LocalDate.now().plusDays(500), 50);
+        SalesOrder order = orders.newOrder("Pharmacy", 1);
+        Long id = order.getId();
+        orders.addLine(id, p.getId(), 20, 0);
+        orders.confirm(id);
+        var lines = orders.lines(id);
+        Long key = lines.get(0).getId();
+        assertEquals(new StockService.Balance(80, 20, 0, 60, 60), stock.lineBalances(lines).get(key));
+        assertEquals(10L, stock.lotBalances(stock.batches()).get(early.getId()).remaining());
+        String page = mvc.perform(get("/orders").param("id", id.toString())).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertTrue(page.contains("data-stock=\"remaining\">60</strong>"));
+        String lots = mvc.perform(get("/batches")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertTrue(lots.contains("data-stock=\"remaining\">10</strong>"));
+        var recall = quality.recallBatch(early.getId(), "Review");
+        String report = mvc.perform(get("/recalls").param("id", recall.getId().toString()))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertTrue(report.contains("Blocked reservations"));
+        assertEquals(new StockService.Balance(80, 0, 30, 50, 50), stock.lineBalances(lines).get(key));
+        assertEquals(0L, stock.lotBalances(stock.batches()).get(early.getId()).remaining());
+    }
+
+    @Test
     void reservationsCannotDoubleBookAndCancellationReleasesThem() {
         Product p = product("Reservation test", 7);
         SalesOrder a = orders.newOrder("Customer A", 1);
@@ -109,10 +135,11 @@ class WarehouseFeaturesTests {
         assertEquals(0, b.getQuantity());
         assertEquals(0, p.getQuantity());
         assertEquals(ExcursionIncident.Status.DISCARDED, incident.getStatus());
+        assertEquals("DISCARDED", stock.lotBalances(stock.batches()).get(b.getId()).status());
     }
 
     @Test
-    void substituteMustMatchAllRequiredAttributesAndBeInStock() {
+    void substituteMustMatchAllRequiredAttributesAndBeInStock() throws Exception {
         Product requested = product("Original", 0);
         requested.setKeyAttributes("size=M,color=blue");
         Product good = product("Alternative", 30);
@@ -125,6 +152,10 @@ class WarehouseFeaturesTests {
         assertEquals(1, substitutes.alternatives(lineId).size());
         assertThrows(IllegalArgumentException.class, () -> substitutes.accept(lineId, bad.getId()));
         substitutes.accept(lineId, good.getId());
+        assertTrue(substitutes.line(lineId).getSubstitutions().get(0).contains("Original"));
+        String page = mvc.perform(get("/orders").param("id", order.getId().toString()))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertTrue(page.contains("Substitution history"));
         orders.confirm(order.getId());
         assertEquals(good.getId(), orders.lines(order.getId()).get(0).getProduct().getId());
     }
@@ -144,6 +175,28 @@ class WarehouseFeaturesTests {
         assertEquals(0, stock.available(p.getId()));
         assertEquals(SalesOrder.Status.CONFIRMED, first.getStatus());
         assertEquals(3, orders.lines(second.getId()).get(0).getBackorderedQuantity());
+        assertTrue(purchasing.backorders().stream().anyMatch(x -> x.getSalesOrder().getId().equals(second.getId())));
+    }
+
+    @Test
+    void supplierMinimumIsEnforced() throws Exception {
+        Supplier supplier = suppliers.save(new Supplier("Minimum " + UUID.randomUUID()));
+        supplier.setMinOrderValue(250000);
+        Product blanket = product("Blanket", 0);
+        blanket.setSupplier(supplier);
+        blanket.setUnitCost(850);
+        Product shawl = product("Shawl", 0);
+        shawl.setSupplier(supplier);
+        shawl.setUnitCost(450);
+        suggestions.saveAndFlush(new ReorderSuggestion(blanket, 205, "Restock"));
+        suggestions.saveAndFlush(new ReorderSuggestion(shawl, 131, "Restock"));
+        var draft = purchasing.createDraft(supplier.getId());
+        var items = purchasing.lines(draft.getId());
+        assertEquals(16800.0, purchasing.totals(draft, items).gap(), 0.001);
+        String page = mvc.perform(get("/consolidation").param("id", draft.getId().toString()))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertTrue(page.contains("16,800.00"));
+        assertThrows(IllegalArgumentException.class, () -> purchasing.confirm(draft.getId()));
     }
 
     @Test

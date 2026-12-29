@@ -8,11 +8,13 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
 public class OrderController {
+    private final StockService stock;
     private final ReservationService orders;
     private final ProductService products;
     private final SubstituteService substitutes;
 
-    public OrderController(ReservationService orders, ProductService products, SubstituteService substitutes) {
+    public OrderController(ReservationService orders, ProductService products, SubstituteService substitutes, StockService stock) {
+        this.stock = stock;
         this.orders = orders;
         this.products = products;
         this.substitutes = substitutes;
@@ -24,7 +26,9 @@ public class OrderController {
         model.addAttribute("products", products.all());
         if (id != null) {
             model.addAttribute("selected", orders.findOrder(id));
-            model.addAttribute("lines", orders.lines(id));
+            var lines = orders.lines(id);
+            model.addAttribute("lines", lines);
+            model.addAttribute("balances", stock.lineBalances(lines));
             model.addAttribute("allocations", orders.allocations(id));
         }
         return "orders";
@@ -62,7 +66,11 @@ public class OrderController {
                 case "cancel" -> orders.cancel(id);
                 default -> throw new IllegalArgumentException("Unknown order action");
             }
-            flash.addFlashAttribute("message", "Order action completed: " + operation);
+            flash.addFlashAttribute("message", switch (operation) {
+                case "ship" -> "Order shipped. Inventory has been updated.";
+                case "confirm" -> "Order confirmed. All units are reserved.";
+                default -> "Order cancelled. Reservations released.";
+            });
         } catch (IllegalArgumentException e) { flash.addFlashAttribute("error", e.getMessage()); }
         return "redirect:/orders?id=" + id;
     }

@@ -6,6 +6,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
+import java.util.HashMap;
 
 /** Physical stock and availability shared by recall, cold-chain, reservation and scarcity workflows. */
 @Service
@@ -50,6 +52,51 @@ public class StockService {
             .mapToLong(b -> Math.max(0, b.getQuantity() - reservations.unitsForBatch(b.getId(), Reservation.Status.ACTIVE)))
             .sum();
         return (int) Math.min(Integer.MAX_VALUE, Math.min(available(productId), loose + eligible));
+    }
+
+    public record Balance(int physical, long reserved, int held, int remaining, int eligible) {}
+    public record LotBalance(long reserved, long remaining, String status) {
+        public static LotBalance of(int units, long reserved, boolean held, boolean expired) {
+            long free = held || expired ? 0 : Math.max(0L, units - reserved);
+            String label = held ? "HELD" : expired ? "EXPIRED" : units == 0 ? "EMPTY"
+                    : free == 0 ? "RESERVED" : "AVAILABLE";
+            return new LotBalance(reserved, free, label);
+        }
+    }
+
+    @Transactional(readOnly = true)
+    public Map<Long, LotBalance> lotBalances(List<Batch> lots) {
+        Map<Long, Long> active = new HashMap<>();
+        for (Object[] row : reservations.totalsByBatch(Reservation.Status.ACTIVE)) {
+            active.put((Long) row[0], ((Number) row[1]).longValue());
+        }
+        LocalDate today = LocalDate.now();
+        Map<Long, LotBalance> result = new HashMap<>();
+        for (Batch lot : lots) {
+            result.put(lot.getId(), lot.getQuantity() == 0 && "Discarded after quality review".equals(lot.getHoldReason())
+                    ? new LotBalance(0, 0, "DISCARDED") : LotBalance.of(lot.getQuantity(), active.getOrDefault(lot.getId(), 0L),
+                    lot.isHeld(), lot.getExpiryDate().isBefore(today)));
+        }
+        return result;
+    }
+
+    @Transactional(readOnly = true)
+    public Map<Long, Balance> lineBalances(List<SalesOrderLine> lines) {
+        Map<Long, Balance> result = new HashMap<>();
+        Map<Long, Balance> totals = new HashMap<>();
+        for (SalesOrderLine line : lines) {
+            Long id = line.getProduct().getId();
+            Balance base = totals.computeIfAbsent(id, key -> {
+                int held = lots(key).stream().filter(Batch::isHeld).mapToInt(Batch::getQuantity).sum();
+                long active = reservations.unitsForProduct(key, Reservation.Status.ACTIVE);
+                int free = allocatable(key, 0);
+                return new Balance(line.getProduct().getQuantity(), active, held, free, free);
+            });
+            int days = line.getMinShelfLifeDays();
+            result.put(line.getId(), days == 0 ? base : new Balance(base.physical(), base.reserved(),
+                    base.held(), base.remaining(), allocatable(id, days)));
+        }
+        return result;
     }
 
     /** Receiving a new tracked batch increases the original product's physical quantity too. */

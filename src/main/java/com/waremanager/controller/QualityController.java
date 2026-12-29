@@ -30,7 +30,9 @@ public class QualityController {
 
     @GetMapping("/batches")
     public String batches(Model model) {
-        model.addAttribute("batches", stock.batches());
+        var lots = stock.batches();
+        model.addAttribute("batches", lots);
+        model.addAttribute("lotBalances", stock.lotBalances(lots));
         model.addAttribute("products", products.all());
         return "batches";
     }
@@ -53,7 +55,12 @@ public class QualityController {
         if (id != null) {
             RecallCase chosen = quality.recall(id);
             model.addAttribute("chosen", chosen);
-            model.addAttribute("reservations", quality.impactReservations(chosen.getBatch().getId()));
+            var affected = quality.impactReservations(chosen.getBatch().getId());
+            model.addAttribute("reservations", affected);
+            model.addAttribute("blockedUnits", affected.stream()
+                    .filter(r -> r.getStatus() == com.waremanager.model.Reservation.Status.BLOCKED)
+                    .mapToLong(r -> r.getQuantity()).sum());
+            model.addAttribute("balance", stock.lotBalances(java.util.List.of(chosen.getBatch())).get(chosen.getBatch().getId()));
             model.addAttribute("shipments", quality.impactShipments(chosen.getBatch().getId()));
         }
         return "recalls";

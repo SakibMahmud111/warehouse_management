@@ -69,9 +69,11 @@ public class ReservationService {
         // Locks stay held through the transaction. Any failure rolls back all reservations.
         for (SalesOrderLine item : items) {
             int needed = item.getQuantity() - item.getReservedQuantity();
-            if (stock.allocatable(item.getProduct().getId(), item.getMinShelfLifeDays()) < needed)
+            int eligible = stock.allocatable(item.getProduct().getId(), item.getMinShelfLifeDays());
+            if (eligible < needed)
                 throw new IllegalArgumentException("Insufficient eligible stock for " + item.getProduct().getName()
-                    + "; use F18 scarcity allocation or choose a substitute");
+                    + ". Need " + needed + " more units, but only " + eligible
+                    + " qualify. Open Scarcity to allocate available stock or receive more units.");
             allocateExact(item, needed);
         }
         order.setStatus(SalesOrder.Status.CONFIRMED);

@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments :: head('F16–17 Orders')}"></head>
+<head th:replace="~{fragments :: head('Orders')}"></head>
 <body><header th:replace="~{fragments :: topbar}"></header>
 <main class="container wide">
-    <p class="eyebrow">F16 SUBSTITUTES · F17 RESERVATIONS</p><h1>Sales orders and stock reservations</h1>
-    <p class="muted">Create a draft, add products, use substitutes if needed, then confirm. Confirmation is atomic; cancellation releases its reserved units.</p>
+    <p class="eyebrow">ORDER FULFILLMENT</p><h1>Sales orders and stock reservations</h1>
+    <p class="muted">Create a draft, add products, use substitutes if needed, then confirm. Confirmation reserves every line together. Cancelling releases reserved stock.</p>
     <div th:replace="~{fragments :: messages}"></div>
     <section class="panel"><h2>New sales order</h2><form th:action="@{/orders}" method="post">
         <div class="form-grid"><div><label>Customer</label><input name="customerName" maxlength="120" required></div>
@@ -44,19 +44,43 @@
                 <div><label>Minimum remaining shelf life (days)</label><input name="minShelfLifeDays" type="number" min="0" max="3650" value="0"></div>
             </div><button type="submit">Add line</button>
         </form>
+        <div th:unless="${#lists.isEmpty(lines)}">
+            <h3>Remaining stock</h3>
+            <p class="help">Reserved includes all active orders. Available stock excludes reserved, held and expired units. Eligible also accounts for each line’s minimum shelf life.</p>
+            <div style="overflow-x:auto">
+                <table class="compact" aria-label="Current warehouse stock by order line">
+                    <thead><tr><th>Product</th><th class="num">On hand</th><th class="num">Reserved</th><th class="num">Held</th><th class="num">Available</th><th class="num">Eligible</th></tr></thead>
+                    <tbody><tr th:each="line : ${lines}" th:with="s=${balances[line.id]}">
+                        <td><a th:href="@{/batches}" th:text="${line.product.name}"></a>
+                            <span class="small" th:text="| · ${line.minShelfLifeDays} days minimum|"></span></td>
+                        <td class="num" th:text="${s.physical()}"></td>
+                        <td class="num" th:text="${s.reserved()}"></td>
+                        <td class="num" th:text="${s.held()}"></td>
+                        <td class="num"><strong data-stock="remaining" th:text="${s.remaining()}"></strong></td>
+                        <td class="num"><span class="badge" th:classappend="${s.eligible() > 0} ? 'ok' : 'danger'" th:text="${s.eligible()}"></span></td>
+                    </tr></tbody>
+                </table>
+            </div>
+        </div>
         <h3>Items</h3><table class="compact"><thead><tr><th>Product</th><th>Ordered</th><th>Reserved</th><th>Backordered</th><th>Required shelf life</th><th>Alternative</th></tr></thead><tbody>
             <tr th:each="l : ${lines}"><td th:text="${l.product.name}"></td><td th:text="${l.quantity}"></td><td th:text="${l.reservedQuantity}"></td><td th:text="${l.backorderedQuantity}"></td><td th:text="${l.minShelfLifeDays} + ' days'"></td>
                 <td><a th:if="${selected.status.name() == 'DRAFT'}" th:href="@{/substitutes(lineId=${l.id})}">Find substitutes</a></td></tr>
         </tbody></table>
         <div class="inline-form">
-            <form th:if="${selected.status.name() == 'DRAFT' or selected.status.name() == 'PARTIAL'}" th:action="@{/orders/{id}/confirm(id=${selected.id})}" method="post"><button type="submit">Confirm and reserve all</button></form>
-            <form th:if="${selected.status.name() == 'CONFIRMED'}" th:action="@{/orders/{id}/ship(id=${selected.id})}" method="post"><button type="submit">Ship order</button></form>
-            <form th:if="${selected.status.name() != 'SHIPPED' and selected.status.name() != 'CANCELLED'}" th:action="@{/orders/{id}/cancel(id=${selected.id})}" method="post"><button class="small-button secondary" type="submit">Cancel and release reservations</button></form>
+            <form onsubmit="return window.confirm('Reserve all eligible units for this order?')" th:if="${selected.status.name() == 'DRAFT' or selected.status.name() == 'PARTIAL'}" th:action="@{/orders/{id}/confirm(id=${selected.id})}" method="post"><button type="submit">Confirm and reserve all</button></form>
+            <form onsubmit="return window.confirm('Ship this order and deduct the reserved units from inventory?')" th:if="${selected.status.name() == 'CONFIRMED'}" th:action="@{/orders/{id}/ship(id=${selected.id})}" method="post"><button type="submit">Ship order</button></form>
+            <form onsubmit="return window.confirm('Cancel this order and release its reservations?')" th:if="${selected.status.name() != 'SHIPPED' and selected.status.name() != 'CANCELLED'}" th:action="@{/orders/{id}/cancel(id=${selected.id})}" method="post"><button class="small-button secondary" type="submit">Cancel and release reservations</button></form>
         </div>
-        <p class="help">If stock is insufficient, open <a th:href="@{/scarcity}">F18 Scarcity</a> to allocate partial quantities using a transparent rule.</p>
+        <p class="help" th:if="${selected.status.name() == 'DRAFT' or selected.status.name() == 'PARTIAL'}">If stock is insufficient, open <a th:href="@{/scarcity}">Scarcity</a> to allocate partial quantities using a transparent rule.</p>
+        <div th:each="item : ${lines}">
+            <div th:unless="${#lists.isEmpty(item.substitutions)}">
+                <h3 th:text="|Substitution history · ${item.product.name}|"></h3>
+                <ol><li th:each="entry : ${item.substitutions}" th:text="${entry}"></li></ol>
+            </div>
+        </div>
         <h3>Allocation and shipment history</h3>
         <table class="compact"><thead><tr><th>Product</th><th>Batch</th><th>Units</th><th>Status</th></tr></thead><tbody>
-            <tr th:each="r : ${allocations}"><td th:text="${r.orderLine.product.name}"></td><td th:text="${r.batch == null} ? 'Unbatched inventory' : ${r.batch.batchNumber}"></td><td th:text="${r.quantity}"></td><td th:text="${r.status}"></td></tr>
+            <tr th:each="r : ${allocations}"><td th:text="${r.orderLine.product.name}"></td><td th:text="${r.batch == null} ? 'Unbatched inventory' : ${r.batch.batchNumber}"></td><td th:text="${r.quantity}"></td><td><span class="badge" th:classappend="${r.status.name() == 'BLOCKED'} ? 'danger' : ''" th:text="${r.status}"></span></td></tr>
         </tbody></table>
     </section>
 </main></body></html>

@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments :: head('F18 Scarcity allocation')}"></head>
+<head th:replace="~{fragments :: head('Scarcity allocation')}"></head>
 <body><header th:replace="~{fragments :: topbar}"></header>
 <main class="container wide">
-    <p class="eyebrow">F18 · ORDER FULFILLMENT</p><h1>Allocation under scarcity</h1>
+    <p class="eyebrow">ORDER FULFILLMENT</p><h1>Allocation under scarcity</h1>
     <p class="muted">Preview demand from draft/partial orders, compare it against eligible stock, and allocate using one consistent rule. The system keeps partial allocations and backorders.</p>
     <div th:replace="~{fragments :: messages}"></div>
     <section class="panel"><h2>Choose an allocation rule</h2>
@@ -23,9 +23,10 @@
             <tr th:if="${#lists.isEmpty(decisions)}"><td colspan="6">No pending demand to allocate. Create draft orders first.</td></tr>
         </tbody></table>
     </section>
-    <form th:if="${!#lists.isEmpty(decisions)}" th:action="@{/scarcity}" method="post">
+    <p class="help">After allocation, review outstanding orders in <a th:href="@{/consolidation}">Purchasing</a>.</p>
+    <form onsubmit="return window.confirm('Commit this allocation and update reservations?')" th:if="${!#lists.isEmpty(decisions)}" th:action="@{/scarcity}" method="post">
         <input type="hidden" name="rule" th:value="${rule}">
         <button type="submit">Commit allocation using this rule</button>
-        <p class="help">Availability is rechecked under a database lock before committing; results may differ if another user changed stock.</p>
+        <p class="help">Availability is rechecked under a database lock before committing. Results may differ if another user changed stock.</p>
     </form>
 </main></body></html>
