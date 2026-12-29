@@ -37,6 +37,8 @@
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v6 M4 19v-6h16v6 M12 9v10"/></svg>Scarcity</a>
         <a th:href="@{/stockout-risk}" th:attr="aria-current=${navSection == 'stockout-risk'} ? 'page' : null">
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3L2 21h20z M12 10v4 M12 17v1"/></svg>Stockout risk</a>
+        <a th:href="@{/slotting}" th:attr="aria-current=${navSection == 'slotting'} ? 'page' : null">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h8v7H3z M13 4h8v4h-8z M13 10h8v10h-8z M3 13h8v7H3z"/></svg>Slotting</a>
         <span>Planning</span>
         <a th:href="@{/forecast}" th:attr="aria-current=${navSection == 'forecast'} ? 'page' : null">
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 20V4 M3 20h18 M6 15l5-6 4 3 6-8"/></svg>Forecast</a>

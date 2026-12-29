@@ -43,4 +43,5 @@ public class Batch {
     public void setHeld(boolean value) { held = value; }
     public String getHoldReason() { return holdReason; }
     public void setHoldReason(String value) { holdReason = value; }
+    public void setBinCode(String value) { binCode = value; }
 }
