@@ -10,7 +10,6 @@
 </head>
 
 <body>
-<<<<<<< HEAD
 <header class="rail" th:fragment="topbar">
     <div class="rail-head">
         <a class="brand" th:href="@{/dashboard}"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#56e2bf" d="M2 9 16 2 30 9 16 16Z M2 13l12 6v11L2 24Z"/><path fill="#fff" d="M18 19l12-6v11l-12 6Z"/></svg>WareManager</a>
@@ -51,28 +50,15 @@
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 1-.01 0 M12 7v5l4 2"/></svg>Lead times</a>
         <a th:href="@{/anomalies}" th:attr="aria-current=${navSection == 'anomalies'} ? 'page' : null">
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12h5l3-9 4 18 3-9h5"/></svg>Anomalies</a>
+        <a th:href="@{/supplier-scores}" th:attr="aria-current=${navSection == 'supplier-scores'} ? 'page' : null">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.2 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/></svg>Supplier scores</a>
+        <a th:href="@{/stock-health}" th:attr="aria-current=${navSection == 'stock-health'} ? 'page' : null">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 19V9m8 10V5m8 14v-7"/></svg>Stock health</a>
+
         <a th:href="@{/settings}" th:attr="aria-current=${navSection == 'settings'} ? 'page' : null">
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h5m4 0h9 M3 17h10m4 0h4 M8 5h4v4H8z M13 15h4v4h-4z"/></svg>Settings</a>
-=======
-<header class="topbar" th:fragment="topbar">
-    <a class="brand" th:href="@{/dashboard}">▣ WareManager</a>
-    <nav>
-        <a th:href="@{/dashboard}">Dashboard</a>
-        <a th:href="@{/products}">Products</a>
-        <a th:href="@{/forecast}">Forecast</a>
-        <a th:href="@{/safety-stock}">Safety stock</a>
-        <a th:href="@{/reorder-points}">Reorder</a>
-        <a th:href="@{/eoq}">Order qty</a>
-        <a th:href="@{/supplier-scores}">Supplier scores</a>
-        <a th:href="@{/lead-times}">Lead times</a>
-        <a th:href="@{/stockout-risk}">Risk</a>
-        <a th:href="@{/stock-health}">Stock health</a>
-        <a th:href="@{/anomalies}">Anomalies</a>
-        <a th:href="@{/settings}">Settings</a>
->>>>>>> f5-f8
-        <a th:href="@{/supplier-scores}" th:attr="aria-current=${navSection == 'supplier-scores'} ? 'page' : null">Supplier scores</a>
-        <a th:href="@{/stock-health}" th:attr="aria-current=${navSection == 'stock-health'} ? 'page' : null">Stock health</a>
         
+
         <form th:action="@{/logout}" method="post"><button class="ghost" type="submit">Log out</button></form>
     </nav>
 </header>
