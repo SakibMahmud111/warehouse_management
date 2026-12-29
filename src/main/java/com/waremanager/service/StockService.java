@@ -13,11 +13,15 @@ public class StockService {
     private final ProductRepository products;
     private final BatchRepository batches;
     private final ReservationRepository reservations;
+    private final StockMovementRepository movements;
+    private final PurchaseOrderRepository purchaseOrders;  
 
-    public StockService(ProductRepository products, BatchRepository batches, ReservationRepository reservations) {
+    public StockService(ProductRepository products, BatchRepository batches, ReservationRepository reservations, StockMovementRepository movements, PurchaseOrderRepository purchaseOrders) {
         this.products = products;
         this.batches = batches;
         this.reservations = reservations;
+        this.movements = movements; 
+        this.purchaseOrders = purchaseOrders;
     }
 
     @Transactional(readOnly = true)
@@ -25,6 +29,13 @@ public class StockService {
 
     @Transactional(readOnly = true)
     public Batch batch(Long id) { return batches.findById(id).orElseThrow(() -> new IllegalArgumentException("Batch not found")); }
+
+    public void log(Batch batch, StockMovement.Type type, int quantity, String detail) {
+        movements.save(new StockMovement(batch, type, quantity, detail));
+    }
+
+    @Transactional(readOnly = true)
+    public List<PurchaseOrder> receivedPurchaseOrders() { return purchaseOrders.findByReceivedDateIsNotNull(); }
 
     /** All inventory includes unbatched stock inherited from the original WareManager. */
     @Transactional(readOnly = true)
@@ -55,6 +66,13 @@ public class StockService {
     /** Receiving a new tracked batch increases the original product's physical quantity too. */
     @Transactional
     public Batch receiveBatch(Long productId, String number, String bin, LocalDate expiry, int quantity) {
+        return receiveBatch(productId, number, bin, expiry, quantity, null);
+    }
+
+    /** Receiving a new tracked batch increases the product's physical quantity too. */
+    @Transactional
+    public Batch receiveBatch(Long productId, String number, String bin, LocalDate expiry, int quantity,
+            Long purchaseOrderId) {
         if (number == null || number.isBlank() || bin == null || bin.isBlank()
                 || number.length() > 80 || bin.length() > 80 || quantity <= 0
                 || expiry == null || expiry.isBefore(LocalDate.now())) {
@@ -65,8 +83,21 @@ public class StockService {
         }
         Product p = lock(productId);
         if (p.getQuantity() > Integer.MAX_VALUE - quantity) throw new IllegalArgumentException("Stock overflow");
+        PurchaseOrder po = null;
+        if (purchaseOrderId != null) {
+            po = purchaseOrders.findById(purchaseOrderId)
+                    .orElseThrow(() -> new IllegalArgumentException("Purchase order not found"));
+            if (po.isOpen() || !po.getProduct().getId().equals(p.getId()))
+                throw new IllegalArgumentException("Choose a received purchase order for this product");
+        }
         p.setQuantity(p.getQuantity() + quantity);
-        return batches.save(new Batch(p, number.trim(), bin.trim(), expiry, quantity));
+        Batch batch = new Batch(p, number.trim(), bin.trim(), expiry, quantity);
+        batch.setPurchaseOrder(po);
+        batches.save(batch);
+        log(batch, StockMovement.Type.RECEIPT, quantity,
+                po == null ? "Received without a purchase order" : "Received against PO #" + po.getId());
+        log(batch, StockMovement.Type.STORAGE, quantity, "Stored in bin " + batch.getBinCode());
+        return batch;
     }
 
     /** A hold blocks affected active reservations immediately, but retains them as evidence. */
@@ -75,6 +106,7 @@ public class StockService {
         lock(batch.getProduct().getId());
         batch.setHeld(true);
         batch.setHoldReason(reason);
+        log(batch, StockMovement.Type.HOLD, batch.getQuantity(), reason);
         for (Reservation r : reservations.findByBatchIdOrderByIdAsc(batch.getId())) {
             if (r.getStatus() != Reservation.Status.ACTIVE) continue;
             r.setStatus(Reservation.Status.BLOCKED);
@@ -91,6 +123,7 @@ public class StockService {
     public void discard(Batch batch) {
         Product p = lock(batch.getProduct().getId());
         p.setQuantity(Math.max(0, p.getQuantity() - batch.getQuantity()));
+        log(batch, StockMovement.Type.DISCARD, batch.getQuantity(), "Discarded after quality review");
         batch.setQuantity(0);
         batch.setHeld(true);
         batch.setHoldReason("Discarded after quality review");

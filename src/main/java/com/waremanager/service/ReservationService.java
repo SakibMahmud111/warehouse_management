@@ -119,7 +119,10 @@ public class ReservationService {
             }
             int free = (int) Math.max(0, batch.getQuantity() - stock.reservedIn(batch));
             int take = Math.min(free, remaining);
-            if (take > 0) reservations.save(new Reservation(line, batch, take));
+            if (take > 0) {
+                reservations.save(new Reservation(line, batch, take));
+                stock.log(batch, StockMovement.Type.RESERVED, take, "Order #" + line.getSalesOrder().getId());
+            }
             remaining -= take;
             if (remaining == 0) break;
         }
@@ -159,7 +162,10 @@ public class ReservationService {
             for (Reservation reservation : reservations.findByOrderLineIdAndStatus(line.getId(), Reservation.Status.ACTIVE)) {
                 Batch batch = reservation.getBatch();
                 int qty = reservation.getQuantity();
-                if (batch != null) batch.setQuantity(batch.getQuantity() - qty);
+                if (batch != null) {
+                    batch.setQuantity(batch.getQuantity() - qty);
+                    stock.log(batch, StockMovement.Type.PICKED, qty, "Order #" + orderId + " from " + batch.getBinCode());
+                }
                 p.setQuantity(p.getQuantity() - qty);
                 reservation.setStatus(Reservation.Status.SHIPPED);
                 shipments.save(new Shipment(line, batch, qty));
@@ -176,8 +182,11 @@ public class ReservationService {
         if (order.getStatus() == SalesOrder.Status.SHIPPED || order.getStatus() == SalesOrder.Status.CANCELLED)
             throw new IllegalArgumentException("A shipped or cancelled order cannot be cancelled again");
         for (Reservation r : reservations.findByOrderLineSalesOrderIdOrderByIdAsc(orderId)) {
-            if (r.getStatus() == Reservation.Status.ACTIVE || r.getStatus() == Reservation.Status.BLOCKED)
+            if (r.getStatus() == Reservation.Status.ACTIVE || r.getStatus() == Reservation.Status.BLOCKED) {
                 r.setStatus(Reservation.Status.RELEASED);
+                if (r.getBatch() != null)
+                    stock.log(r.getBatch(), StockMovement.Type.UNRESERVED, r.getQuantity(), "Order #" + orderId + " cancelled");
+            }
         }
         for (SalesOrderLine line : lines(orderId)) {
             line.setReservedQuantity(0);

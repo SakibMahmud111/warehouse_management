@@ -112,6 +112,7 @@ public class QualityService {
         if (!recalled && !excursion && batch.getQuantity() > 0 && !"Discarded after quality review".equals(batch.getHoldReason())) {
             batch.setHeld(false);
             batch.setHoldReason(null);
+            stock.log(batch, StockMovement.Type.RELEASE, batch.getQuantity(), "Hold released");
         }
     }
 
